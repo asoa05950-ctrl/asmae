@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>App Recettes Kawaii 🌸🍰</title>
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ff69b4">
+<link rel="icon" href="icon.png" type="image/png">
+
+<style>
+body{
+  font-family:'Comic Sans MS', cursive;
+  margin:0;
+  background:linear-gradient(-45deg,#ffdee9,#b5fffc,#fff0f5,#ffe4e1);
+  background-size:400% 400%;
+  animation:gradient 15s ease infinite;
+}
+
+
+/* animation cute */
+@keyframes pop{
+  0%{transform:scale(0.8);opacity:0}
+  100%{transform:scale(1);opacity:1}
+}
+
+.container{
+  max-width:500px;
+  margin:30px auto;
+  padding:20px;
+}
+button{
+  padding:10px;
+  border:none;
+  border-radius:12px;
+  background:#ffb6c1;
+  color:white;
+  font-size:16px;
+  margin:5px 0;
+  cursor:pointer;
+}
+button:hover{background:#ff69b4}
+input, textarea, select{
+  width:100%;
+  padding:10px;
+  border-radius:12px;
+  border:2px solid #ffb6c1;
+  margin:5px 0;
+  background:#fffaf0;
+}
+.recipe-card{
+  background:#ffe4e1;
+  border-radius:15px;
+  padding:15px;
+  margin:10px 0;
+  position:relative;
+  box-shadow:0 5px 10px rgba(0,0,0,.05);
+}
+.recipe-card img{
+  width:100%;
+  height:200px;              /* مهم */
+  object-fit:cover;          /* السر */
+  border-radius:20px;
+  margin-bottom:12px;
+  box-shadow:0 8px 15px rgba(255,105,180,0.35);
+  border:4px solid #fff0f5;
+  animation:fadeIn 0.4s ease;
+}
+
+@keyframes fadeIn{
+  from{opacity:0; transform:scale(0.95)}
+  to{opacity:1; transform:scale(1)}
+}
+
+.delete-btn, .edit-btn{
+  position:absolute;
+  top:10px;
+  border:none;
+  border-radius:50%;
+  padding:6px 10px;
+  cursor:pointer;
+  color:white;
+}
+.delete-btn{right:10px;background:#ff69b4}
+.edit-btn{left:10px;background:#ffa07a}
+
+.image-box{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  height:150px;
+  border:3px dashed #ffb6c1;
+  border-radius:20px;
+  color:#ff69b4;
+  cursor:pointer;
+  background:#fff0f5;
+}
+.image-box input{display:none}
+#imagePreview{
+  width:100%;
+  max-height:220px;
+  object-fit:cover;          /* يقطعها شابة */
+  border-radius:20px;
+  margin-top:12px;
+  box-shadow:0 8px 15px rgba(255,105,180,0.35);
+  border:4px solid #fff0f5;
+  animation:pop 0.4s ease;
+}
+
+/* animation cute */
+@keyframes pop{
+  0%{transform:scale(0.8);opacity:0}
+  100%{transform:scale(1);opacity:1}
+}
+
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<!-- HOME -->
+<div id="homePage">
+  <h1 style="text-align:center;color:#ff69b4">🌸 Recettes Kawaii 🍰</h1>
+  <button onclick="showPage('addPage')">➕ Ajouter</button>
+  <button onclick="showPage('listPage')">📖 Mes recettes</button>
+</div>
+
+<!-- ADD / EDIT -->
+<div id="addPage" style="display:none">
+  <h2 style="color:#ff69b4">Ajouter / Modifier</h2>
+
+  <input id="title" placeholder="Nom 🍓">
+  <select id="category">
+    <option value="">🌸 Choisir catégorie</option>
+    <option>🍰 Desserts</option>
+    <option>🍝 Plats</option>
+    <option>🥗 Salades</option>
+    <option>🥤 Boissons</option>
+    <option>🍪 Snacks</option>
+  </select>
+
+  <input id="prepTime" placeholder="Temps préparation ⏱️">
+  <input id="cookTime" placeholder="Temps cuisson ⏱️">
+
+  <textarea id="ingredients" placeholder="Ingrédients 📝"></textarea>
+  <textarea id="instructions" placeholder="Instructions ✨"></textarea>
+  <textarea id="notes" placeholder="Notes 🧸"></textarea>
+
+  <label class="image-box">
+    🌷 Ajouter photo
+    <input type="file" id="image" accept="image/*" onchange="previewImage(event)">
+  </label>
+  <img id="imagePreview">
+
+  <button onclick="addRecipe()">💾 Enregistrer</button>
+  <button onclick="showPage('homePage')">🏠 Retour</button>
+</div>
+
+<!-- LIST -->
+<div id="listPage" style="display:none">
+  <h2 style="color:#ff69b4">Mes recettes 🌸</h2>
+  <div id="recipesList"></div>
+  <button onclick="showPage('homePage')">🏠 Retour</button>
+</div>
+
+</div>
+
+<script>
+let recipes=[];
+let editIndex=null;
+
+window.onload=()=>{
+  const saved=localStorage.getItem("recipes");
+  if(saved) recipes=JSON.parse(saved);
+};
+
+function showPage(id){
+  homePage.style.display="none";
+  addPage.style.display="none";
+  listPage.style.display="none";
+  document.getElementById(id).style.display="block";
+  if(id==="listPage"){
+    recipesList.innerHTML="";
+    recipes.forEach(r=>renderRecipe(r));
+  }
+}
+
+function previewImage(e){
+  const file = e.target.files[0];
+  if(!file) return;
+
+  const img = new Image();
+  const reader = new FileReader();
+
+  reader.onload = ev => {
+    img.src = ev.target.result;
+  };
+
+  img.onload = () => {
+    const canvas = document.createElement("canvas");
+    const maxWidth = 600;
+    const scale = maxWidth / img.width;
+
+    canvas.width = maxWidth;
+    canvas.height = img.height * scale;
+
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img,0,0,canvas.width,canvas.height);
+
+    imagePreview.src = canvas.toDataURL("image/jpeg",0.9);
+    imagePreview.style.display="block";
+  };
+
+  reader.readAsDataURL(file);
+}
+
+function addRecipe(){
+  const recipe={
+    title:title.value,
+    category:category.value,
+    prep:prepTime.value,
+    cook:cookTime.value,
+    ingredients:ingredients.value,
+    instructions:instructions.value,
+    notes:notes.value,
+    imageData:imagePreview.src||null
+  };
+
+  if(editIndex!==null){
+    recipes[editIndex]=recipe;
+    editIndex=null;
+  }else{
+    recipes.unshift(recipe);
+  }
+
+  localStorage.setItem("recipes",JSON.stringify(recipes));
+  showPage("listPage");
+}
+
+function renderRecipe(r){
+  const card=document.createElement("div");
+  card.className="recipe-card";
+
+  card.innerHTML=`
+    ${r.imageData?`<img src="${r.imageData}">`:""}
+    <strong>${r.title}</strong><br>
+    ${r.category} | ⏱️ ${r.prep} / ${r.cook}<br><br>
+    <b>Ingrédients:</b><br>${r.ingredients}<br><br>
+    <b>Instructions:</b><br>${r.instructions}<br><br>
+    <b>Notes:</b> ${r.notes}
+  `;
+
+  const del=document.createElement("button");
+  del.className="delete-btn";
+  del.textContent="❌";
+  del.onclick=()=>{
+    recipes.splice(recipes.indexOf(r),1);
+    localStorage.setItem("recipes",JSON.stringify(recipes));
+    card.remove();
+  };
+
+  const edit=document.createElement("button");
+  edit.className="edit-btn";
+  edit.textContent="✏️";
+  edit.onclick=()=>{
+    editIndex=recipes.indexOf(r);
+    title.value=r.title;
+    category.value=r.category;
+    prepTime.value=r.prep;
+    cookTime.value=r.cook;
+    ingredients.value=r.ingredients;
+    instructions.value=r.instructions;
+    notes.value=r.notes;
+    if(r.imageData){
+      imagePreview.src=r.imageData;
+      imagePreview.style.display="block";
+    }
+    showPage("addPage");
+  };
+
+  card.appendChild(del);
+  card.appendChild(edit);
+  recipesList.appendChild(card);
+}
+</script>
+</body>
+</html>
